@@ -8,11 +8,11 @@ Resize and encode photos to JPEG before upload, without decoding them at full si
 [![New Architecture](https://img.shields.io/badge/New%20Architecture-required-blue.svg)](#installation)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark-dark.svg">
-  <img alt="Time and peak memory per image for react-native-image-encoder, react-native-compressor and @bam.tech/react-native-image-resizer" src="docs/benchmark-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/OrestLue/react-native-image-encoder/main/docs/benchmark-dark.svg">
+  <img alt="Time and peak memory per image for react-native-image-encoder, react-native-compressor and @bam.tech/react-native-image-resizer" src="https://raw.githubusercontent.com/OrestLue/react-native-image-encoder/main/docs/benchmark.png">
 </picture>
 
-Measured on the iOS simulator. Method, raw numbers and how to run it: [docs/benchmarks.md](docs/benchmarks.md).
+Measured on the iOS simulator. Method, raw numbers and how to run it: [docs/benchmarks.md](https://github.com/OrestLue/react-native-image-encoder/blob/main/docs/benchmarks.md).
 
 ## Why
 
@@ -121,7 +121,7 @@ The promise rejects with an error whose `code` is one of `ImageEncoderErrorCodes
 
 ## Comparison
 
-Versions: react-native-compressor 2.0.6 (1.16.0 for one measurement), @bam.tech/react-native-image-resizer 3.0.11, expo-image-manipulator 58.0.16, react-native-nitro-image 0.15.2. Measured rows come from the [benchmark](docs/benchmarks.md) on the iOS simulator.
+Versions: react-native-compressor 2.0.6 (1.16.0 for one measurement), @bam.tech/react-native-image-resizer 3.0.11, expo-image-manipulator 58.0.16, react-native-nitro-image 0.15.2. Measured rows come from the [benchmark](https://github.com/OrestLue/react-native-image-encoder/blob/main/docs/benchmarks.md) on the iOS simulator.
 
 | | react-native-image-encoder | react-native-compressor | @bam.tech/react-native-image-resizer | expo-image-manipulator | react-native-nitro-image |
 | --- | --- | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ Versions: react-native-compressor 2.0.6 (1.16.0 for one measurement), @bam.tech/
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the example app and the development workflow, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+See [CONTRIBUTING.md](https://github.com/OrestLue/react-native-image-encoder/blob/main/CONTRIBUTING.md) for the example app and the development workflow, and [CODE_OF_CONDUCT.md](https://github.com/OrestLue/react-native-image-encoder/blob/main/CODE_OF_CONDUCT.md).
 
 ## License
 
