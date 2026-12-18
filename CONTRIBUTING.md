@@ -19,7 +19,16 @@ yarn
 
 > Since the project relies on Yarn workspaces, you cannot use [`npm`](https://github.com/npm/cli) for development without manually migrating.
 
-The [example app](/example/) demonstrates usage of the library. You need to run it to test any changes you make.
+The [example app](/example/) is a single screen that encodes bundled sample images: a 12 MP JPEG and a 12 MP HEIC with EXIF orientation 6 and GPS, a small JPEG with GPS, and the same small JPEG with an XMP location. Pick a sample and it runs four option sets (defaults, `quality: 92, maxSide: 0, keepJpeg: true`, `quality: 50`, `quality: 70, maxSide: 1280`) and shows output size, dimensions and time. A switch toggles `stripLocation`. Output files are written to the app's temporary folder, so you can check their metadata with `exiftool`. On the iOS simulator the folder is `$(xcrun simctl get_app_container booted imageencoder.example data)/tmp`.
+
+For realistic timings build the example in Release:
+
+```sh
+cd example/ios && bundle install && bundle exec pod install && cd ../..
+yarn example ios --mode Release
+```
+
+The example app demonstrates usage of the library. You need to run it to test any changes you make.
 
 It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app. Changes to the library's JavaScript code will be reflected in the example app without a rebuild, but native code changes will require a rebuild of the example app.
 
