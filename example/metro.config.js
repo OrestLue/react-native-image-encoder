@@ -10,7 +10,10 @@ const root = path.resolve(__dirname, '..');
  *
  * @type {import('metro-config').MetroConfig}
  */
-const config = withMetroConfig(getDefaultConfig(__dirname), {
+const defaultConfig = getDefaultConfig(__dirname);
+defaultConfig.resolver.assetExts.push('heic');
+
+const config = withMetroConfig(defaultConfig, {
   root,
   dirname: __dirname,
   conditions: ['react-native-image-encoder-source'],
