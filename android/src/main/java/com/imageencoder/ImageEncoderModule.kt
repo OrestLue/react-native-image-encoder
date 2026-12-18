@@ -39,6 +39,7 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     val mime: String?,
     val orientation: Int,
     val hasGps: Boolean,
+    val metadataReadable: Boolean,
   ) {
     val isJpeg: Boolean
       get() = mime == JPEG_MIME
@@ -164,7 +165,14 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
       exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         ?: ExifInterface.ORIENTATION_NORMAL,
       exif != null && GPS_TAGS.any { exif.getAttribute(it) != null },
+      exif != null && bounds.outMimeType == JPEG_MIME && hasOnlyExifMetadata(uri),
     )
+  }
+
+  // XMP and IPTC can carry a location too; only EXIF GPS is stripped, so anything else re-encodes.
+  private fun hasOnlyExifMetadata(uri: Uri): Boolean {
+    val summary = openStream(uri).use { JpegSegments.scan(it.buffered()) } ?: return false
+    return !summary.hasOtherMetadata
   }
 
   private fun hasIsoMediaSignature(uri: Uri): Boolean {
@@ -333,7 +341,8 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     return opaque
   }
 
-  // Returns null when the GPS could not be stripped, so the caller re-encodes instead.
+  // Returns null when the metadata cannot be trusted or the GPS could not be stripped, so the
+  // caller re-encodes instead.
   private fun originalResult(
     uri: Uri,
     source: SourceInfo,
@@ -341,6 +350,9 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     height: Int,
     outputDirectory: File,
   ): WritableMap? {
+    if (!source.metadataReadable) {
+      return null
+    }
     if (!source.hasGps) {
       return sourceResult(uri, width, height, outputDirectory)
     }

@@ -99,6 +99,122 @@ static CGImageRef IECreateSRGBImage(CGImageRef image) {
   return redrawn ?: CGImageRetain(image);
 }
 
+static BOOL IEReadBytes(NSFileHandle *file, NSUInteger count, NSData *_Nullable *_Nonnull data) {
+  NSError *error = nil;
+  NSData *read = [file readDataUpToLength:count error:&error];
+  if (read == nil || read.length != count) {
+    return NO;
+  }
+  *data = read;
+  return YES;
+}
+
+// ImageIO writes an APP13 block with an empty IPTC record and its digest into every JPEG it saves.
+// That block holds no data; any other Photoshop resource counts as metadata.
+static BOOL IEPhotoshopSegmentIsEmpty(NSData *payload) {
+  static const char kHeader[] = "Photoshop 3.0";
+  const uint8_t *bytes = (const uint8_t *)payload.bytes;
+  NSUInteger length = payload.length;
+  NSUInteger p = sizeof(kHeader);
+  if (length < p || memcmp(bytes, kHeader, sizeof(kHeader)) != 0) {
+    return NO;
+  }
+  while (p < length) {
+    if (p + 7 > length || memcmp(bytes + p, "8BIM", 4) != 0) {
+      return NO;
+    }
+    NSUInteger resource = ((NSUInteger)bytes[p + 4] << 8) | bytes[p + 5];
+    NSUInteger nameLength = bytes[p + 6];
+    p += 6 + ((nameLength + 2) & ~(NSUInteger)1);
+    if (p + 4 > length) {
+      return NO;
+    }
+    NSUInteger size = ((NSUInteger)bytes[p] << 24) | ((NSUInteger)bytes[p + 1] << 16) |
+                      ((NSUInteger)bytes[p + 2] << 8) | bytes[p + 3];
+    p += 4;
+    if (size > length - p) {
+      return NO;
+    }
+    BOOL emptyIptc = resource == 0x0404 && size == 0;
+    BOOL digest = resource == 0x0425;
+    if (!emptyIptc && !digest) {
+      return NO;
+    }
+    p += (size + 1) & ~(NSUInteger)1;
+  }
+  return YES;
+}
+
+// Walks the JPEG header segments up to the image data. Returns NO when they cannot be walked.
+// XMP, IPTC and any second EXIF block can carry a location that only stripping EXIF GPS would
+// miss, so they are reported as other metadata.
+static BOOL IEScanJpegSegments(NSURL *url, BOOL *hasExif, BOOL *hasOtherMetadata) {
+  NSFileHandle *file = [NSFileHandle fileHandleForReadingFromURL:url error:nil];
+  if (file == nil) {
+    return NO;
+  }
+  static const uint8_t kExifHeader[] = {'E', 'x', 'i', 'f', 0, 0};
+  *hasExif = NO;
+  *hasOtherMetadata = NO;
+  BOOL readable = NO;
+  NSData *data = nil;
+  if (IEReadBytes(file, 2, &data) && ((const uint8_t *)data.bytes)[0] == 0xFF &&
+      ((const uint8_t *)data.bytes)[1] == 0xD8) {
+    while (IEReadBytes(file, 1, &data) && ((const uint8_t *)data.bytes)[0] == 0xFF) {
+      uint8_t marker = 0xFF;
+      while (marker == 0xFF && IEReadBytes(file, 1, &data)) {
+        marker = ((const uint8_t *)data.bytes)[0];
+      }
+      if (marker == 0xFF) {
+        break;
+      }
+      if (marker == 0xDA || marker == 0xD9) {
+        readable = YES;
+        break;
+      }
+      if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+        continue;
+      }
+      if (!IEReadBytes(file, 2, &data)) {
+        break;
+      }
+      const uint8_t *lengthBytes = (const uint8_t *)data.bytes;
+      NSUInteger length = ((NSUInteger)lengthBytes[0] << 8) | lengthBytes[1];
+      if (length < 2) {
+        break;
+      }
+      NSData *payload = [NSData data];
+      if (length > 2 && !IEReadBytes(file, length - 2, &payload)) {
+        break;
+      }
+      if (marker == 0xE1) {
+        BOOL isExif = payload.length >= sizeof(kExifHeader) &&
+                      memcmp(payload.bytes, kExifHeader, sizeof(kExifHeader)) == 0;
+        if (isExif && !*hasExif) {
+          *hasExif = YES;
+        } else {
+          *hasOtherMetadata = YES;
+        }
+      } else if (marker == 0xED && !IEPhotoshopSegmentIsEmpty(payload)) {
+        *hasOtherMetadata = YES;
+      }
+    }
+  }
+  [file closeFile];
+  return readable;
+}
+
+// A JPEG is only kept as-is when its metadata holds nothing but EXIF that ImageIO could parse.
+static BOOL IEMetadataReadable(NSURL *url, NSDictionary *properties) {
+  BOOL hasExif = NO;
+  BOOL hasOtherMetadata = NO;
+  if (!IEScanJpegSegments(url, &hasExif, &hasOtherMetadata) || hasOtherMetadata) {
+    return NO;
+  }
+  return !hasExif || properties[(id)kCGImagePropertyExifDictionary] != nil ||
+         properties[(id)kCGImagePropertyTIFFDictionary] != nil;
+}
+
 static NSDictionary *IEResult(NSURL *url, CGFloat width, CGFloat height, BOOL encoded, BOOL temporary) {
   return @{
     @"uri" : url.absoluteString,
@@ -165,15 +281,20 @@ static NSURL *_Nullable IECopyWithoutGPS(NSURL *sourceURL, NSURL *_Nullable outp
   return output;
 }
 
-// Returns NO when the GPS could not be stripped, so the caller re-encodes instead.
+// Returns NO when the metadata cannot be trusted or the GPS could not be stripped, so the caller
+// re-encodes instead.
 static BOOL IEResolveOriginal(NSURL *sourceURL,
                               BOOL ownsSource,
                               NSURL *_Nullable outputDirectory,
+                              BOOL metadataReadable,
                               BOOL hasGPS,
                               CGFloat width,
                               CGFloat height,
                               RCTPromiseResolveBlock resolve,
                               RCTPromiseRejectBlock reject) {
+  if (!metadataReadable) {
+    return NO;
+  }
   if (!hasGPS) {
     IEResolveSource(sourceURL, ownsSource, outputDirectory, width, height, resolve, reject);
     return YES;
@@ -232,9 +353,10 @@ static void IEPrepare(NSURL *sourceURL,
     BOOL isJpeg = [(__bridge NSString *)CGImageSourceGetType(source) isEqualToString:UTTypeJPEG.identifier];
     BOOL needsResize = maxSide > 0 && longSide > maxSide;
     BOOL hasGPS = properties[(id)kCGImagePropertyGPSDictionary] != nil;
+    BOOL metadataReadable = isJpeg && IEMetadataReadable(sourceURL, properties);
 
     if (isJpeg && keepJpeg && !needsResize &&
-        IEResolveOriginal(sourceURL, ownsSource, outputDirectory, hasGPS, width, height, resolve, reject)) {
+        IEResolveOriginal(sourceURL, ownsSource, outputDirectory, metadataReadable, hasGPS, width, height, resolve, reject)) {
       CFRelease(source);
       return;
     }
@@ -291,7 +413,7 @@ static void IEPrepare(NSURL *sourceURL,
     }
 
     if (isJpeg && !needsResize && IEFileSize(output) >= IEFileSize(sourceURL) &&
-        IEResolveOriginal(sourceURL, ownsSource, outputDirectory, hasGPS, width, height, resolve, reject)) {
+        IEResolveOriginal(sourceURL, ownsSource, outputDirectory, metadataReadable, hasGPS, width, height, resolve, reject)) {
       IERemove(output);
       return;
     }
