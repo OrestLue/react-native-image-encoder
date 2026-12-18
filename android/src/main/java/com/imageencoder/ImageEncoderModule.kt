@@ -38,7 +38,7 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     val height: Int,
     val mime: String?,
     val orientation: Int,
-    val hasGps: Boolean,
+    val gpsAttributes: Map<String, String>,
     checkMetadata: () -> Boolean,
   ) {
     // Only needed on the keep-original path, and it reads the whole file.
@@ -46,6 +46,9 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
 
     val isJpeg: Boolean
       get() = mime == JPEG_MIME
+
+    val hasGps: Boolean
+      get() = gpsAttributes.isNotEmpty()
   }
 
   private val executor: ExecutorService = Executors.newSingleThreadExecutor()
@@ -61,6 +64,7 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     val quality = options.getDouble("quality").roundToInt().coerceIn(0, 100)
     val maxSide = options.getDouble("maxSide").roundToInt()
     val keepJpeg = options.getBoolean("keepJpeg")
+    val stripLocation = !options.hasKey("stripLocation") || options.getBoolean("stripLocation")
     val outputDirectory =
       options.getString("outputDirectory")?.takeIf { it.isNotEmpty() }?.let { File(it) }
         ?: reactApplicationContext.cacheDir
@@ -69,7 +73,7 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
         if (!outputDirectory.isDirectory && !outputDirectory.mkdirs()) {
           throw EncoderException(ENCODE_FAILED, "Output directory could not be created")
         }
-        promise.resolve(prepare(uri, quality, maxSide, keepJpeg, outputDirectory))
+        promise.resolve(prepare(uri, quality, maxSide, keepJpeg, stripLocation, outputDirectory))
       } catch (error: EncoderException) {
         promise.reject(error.code, error.message, error)
       } catch (error: FileNotFoundException) {
@@ -100,6 +104,7 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     quality: Int,
     maxSide: Int,
     keepJpeg: Boolean,
+    stripLocation: Boolean,
     outputDirectory: File,
   ): WritableMap {
     val source = readSourceInfo(uri)
@@ -110,7 +115,7 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     val needsResize = maxSide in 1 until longSide
 
     if (source.isJpeg && keepJpeg && !needsResize) {
-      originalResult(uri, source, width, height, outputDirectory)?.let { return it }
+      originalResult(uri, source, width, height, stripLocation, outputDirectory)?.let { return it }
     }
 
     val scale = if (needsResize) maxSide.toDouble() / longSide else 1.0
@@ -130,11 +135,14 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     } finally {
       bitmap.recycle()
     }
+    if (!stripLocation && source.hasGps) {
+      copyGps(source, output)
+    }
 
     if (source.isJpeg && !needsResize) {
       val sourceSize = sourceSize(uri)
       if (sourceSize > 0 && output.length() >= sourceSize) {
-        originalResult(uri, source, width, height, outputDirectory)?.let {
+        originalResult(uri, source, width, height, stripLocation, outputDirectory)?.let {
           output.delete()
           return it
         }
@@ -167,7 +175,8 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
       bounds.outMimeType,
       exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         ?: ExifInterface.ORIENTATION_NORMAL,
-      exif != null && GPS_TAGS.any { exif.getAttribute(it) != null },
+      exif?.let { GPS_TAGS.mapNotNull { tag -> it.getAttribute(tag)?.let { value -> tag to value } }.toMap() }
+        ?: emptyMap(),
     ) { exif != null && bounds.outMimeType == JPEG_MIME && isKeepable(uri, exif) }
   }
 
@@ -176,6 +185,17 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
   private fun isKeepable(uri: Uri, exif: ExifInterface): Boolean {
     val summary = openStream(uri).use { JpegSegments.scan(it.buffered()) } ?: return false
     return !summary.hasExif || EXIF_CORE_TAGS.any { exif.getAttribute(it) != null }
+  }
+
+  // Best effort: when the tags cannot be written the output simply has no location.
+  private fun copyGps(source: SourceInfo, output: File) {
+    try {
+      ExifInterface(output).apply {
+        source.gpsAttributes.forEach { (tag, value) -> setAttribute(tag, value) }
+        saveAttributes()
+      }
+    } catch (_: Exception) {
+    }
   }
 
   private fun hasIsoMediaSignature(uri: Uri): Boolean {
@@ -351,8 +371,12 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     source: SourceInfo,
     width: Int,
     height: Int,
+    stripLocation: Boolean,
     outputDirectory: File,
   ): WritableMap? {
+    if (!stripLocation) {
+      return sourceResult(uri, width, height, outputDirectory)
+    }
     if (!source.metadataReadable) {
       return null
     }

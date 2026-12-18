@@ -4,6 +4,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
   type ImageSourcePropType,
@@ -89,45 +90,59 @@ export default function App() {
   const [input, setInput] = useState<Input | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
+  const [stripLocation, setStripLocation] = useState(true);
 
-  const run = useCallback(async (sample: Sample) => {
-    setSelected(sample);
-    setRunning(true);
-    setInput(null);
-    setRows([]);
-    try {
-      const source = await readInput(sample);
-      setInput(source);
-      const results: Row[] = [];
-      for (const preset of PRESETS) {
-        const started = Date.now();
-        try {
-          const output = await prepareJpeg({
-            uri: source.uri,
-            ...preset.options,
-          });
-          results.push({
-            preset: preset.name,
-            output,
-            ms: Date.now() - started,
-          });
-        } catch (error) {
-          results.push({ preset: preset.name, error: String(error) });
+  const run = useCallback(
+    async (sample: Sample) => {
+      setSelected(sample);
+      setRunning(true);
+      setInput(null);
+      setRows([]);
+      try {
+        const source = await readInput(sample);
+        setInput(source);
+        const results: Row[] = [];
+        for (const preset of PRESETS) {
+          const started = Date.now();
+          try {
+            const output = await prepareJpeg({
+              uri: source.uri,
+              stripLocation,
+              ...preset.options,
+            });
+            results.push({
+              preset: preset.name,
+              output,
+              ms: Date.now() - started,
+            });
+          } catch (error) {
+            results.push({ preset: preset.name, error: String(error) });
+          }
+          setRows([...results]);
         }
-        setRows([...results]);
+      } catch (error) {
+        setRows([{ preset: 'input', error: String(error) }]);
+      } finally {
+        setRunning(false);
       }
-    } catch (error) {
-      setRows([{ preset: 'input', error: String(error) }]);
-    } finally {
-      setRunning(false);
-    }
-  }, []);
+    },
+    [stripLocation]
+  );
 
   const preview = rows.find((row) => row.output)?.output;
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Image encoder</Text>
+      <View style={styles.toggle}>
+        <Text style={styles.line}>Strip location</Text>
+        <Switch
+          testID="strip-location"
+          value={stripLocation}
+          disabled={running}
+          onValueChange={setStripLocation}
+        />
+      </View>
       <View style={styles.buttons}>
         {SAMPLES.map((sample) => (
           <Pressable
@@ -191,6 +206,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   content: { padding: 16, paddingTop: 64, gap: 12 },
   title: { fontSize: 22, fontWeight: '600' },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   button: {
     paddingHorizontal: 12,

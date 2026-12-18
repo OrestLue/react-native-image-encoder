@@ -18,6 +18,11 @@ export type PrepareJpegOptions = {
   outputDirectory?: string;
   /** iOS `ph://` only: seconds without download progress before the fetch is abandoned. */
   fetchTimeout?: number;
+  /**
+   * Remove location data. When false, a kept JPEG is returned untouched and a re-encoded image
+   * keeps the source's EXIF GPS tags.
+   */
+  stripLocation?: boolean;
 };
 
 export const DEFAULT_OPTIONS = {
@@ -25,6 +30,7 @@ export const DEFAULT_OPTIONS = {
   maxSide: 2560,
   keepJpeg: false,
   fetchTimeout: 60,
+  stripLocation: true,
 } as const;
 
 export const ImageEncoderErrorCodes = {
@@ -80,6 +86,7 @@ export function resolveOptions(
     keepJpeg = DEFAULT_OPTIONS.keepJpeg,
     outputDirectory,
     fetchTimeout = DEFAULT_OPTIONS.fetchTimeout,
+    stripLocation = DEFAULT_OPTIONS.stripLocation,
   } = options;
 
   if (typeof uri !== 'string' || uri.length === 0) {
@@ -94,6 +101,9 @@ export function resolveOptions(
   if (typeof keepJpeg !== 'boolean') {
     throw invalid('keepJpeg must be a boolean');
   }
+  if (typeof stripLocation !== 'boolean') {
+    throw invalid('stripLocation must be a boolean');
+  }
   if (!isFiniteNumber(fetchTimeout) || fetchTimeout <= 0) {
     throw invalid('fetchTimeout must be a number above 0');
   }
@@ -104,6 +114,7 @@ export function resolveOptions(
     maxSide,
     keepJpeg,
     fetchTimeout,
+    stripLocation,
   };
   if (outputDirectory !== undefined) {
     if (typeof outputDirectory !== 'string' || outputDirectory.length === 0) {

@@ -7,6 +7,7 @@ export type PrepareJpegOptions = {
   keepJpeg: boolean;
   outputDirectory?: string;
   fetchTimeout?: number;
+  stripLocation?: boolean;
 };
 
 export type PreparedJpeg = {

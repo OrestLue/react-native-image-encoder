@@ -51,6 +51,7 @@ describe('resolveOptions', () => {
       maxSide: 2560,
       keepJpeg: false,
       fetchTimeout: 60,
+      stripLocation: true,
     });
   });
 
@@ -60,6 +61,7 @@ describe('resolveOptions', () => {
       maxSide: 2560,
       keepJpeg: false,
       fetchTimeout: 60,
+      stripLocation: true,
     });
   });
 
@@ -72,6 +74,7 @@ describe('resolveOptions', () => {
         keepJpeg: true,
         fetchTimeout: 10,
         outputDirectory: '/data/out',
+        stripLocation: false,
       })
     ).toEqual({
       uri: 'ph://ABC/L0/001',
@@ -80,7 +83,15 @@ describe('resolveOptions', () => {
       keepJpeg: true,
       fetchTimeout: 10,
       outputDirectory: '/data/out',
+      stripLocation: false,
     });
+  });
+
+  it('strips location unless told not to', () => {
+    expect(resolveOptions({ uri: 'a' }).stripLocation).toBe(true);
+    expect(
+      resolveOptions({ uri: 'a', stripLocation: false }).stripLocation
+    ).toBe(false);
   });
 
   it('accepts quality at both ends of the range', () => {
@@ -111,6 +122,10 @@ describe('resolveOptions', () => {
     ['infinite maxSide', { uri: 'a', maxSide: Infinity }],
     ['non-boolean keepJpeg', { uri: 'a', keepJpeg: 1 as unknown as boolean }],
     ['zero fetchTimeout', { uri: 'a', fetchTimeout: 0 }],
+    [
+      'non-boolean stripLocation',
+      { uri: 'a', stripLocation: 'no' as unknown as boolean },
+    ],
     ['empty outputDirectory', { uri: 'a', outputDirectory: '' }],
   ])('rejects %s', (_name, options) => {
     expect(() => resolveOptions(options)).toThrow(ImageEncoderError);
@@ -135,6 +150,7 @@ describe('prepareJpeg', () => {
       maxSide: 2560,
       keepJpeg: false,
       fetchTimeout: 60,
+      stripLocation: true,
     });
   });
 

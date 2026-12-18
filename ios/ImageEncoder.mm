@@ -351,6 +351,7 @@ static void IEPrepare(NSURL *sourceURL,
                       double quality,
                       NSInteger maxSide,
                       BOOL keepJpeg,
+                      BOOL stripLocation,
                       RCTPromiseResolveBlock resolve,
                       RCTPromiseRejectBlock reject) {
   @autoreleasepool {
@@ -387,8 +388,11 @@ static void IEPrepare(NSURL *sourceURL,
     CGFloat longSide = MAX(width, height);
     BOOL isJpeg = [(__bridge NSString *)CGImageSourceGetType(source) isEqualToString:UTTypeJPEG.identifier];
     BOOL needsResize = maxSide > 0 && longSide > maxSide;
-    BOOL hasGPS = properties[(id)kCGImagePropertyGPSDictionary] != nil;
-    BOOL metadataReadable = isJpeg && IEMetadataReadable(sourceURL, properties);
+    NSDictionary *gps = properties[(id)kCGImagePropertyGPSDictionary];
+    // With stripLocation off a kept JPEG is returned untouched, so its metadata needs no check.
+    BOOL hasGPS = stripLocation && gps != nil;
+    BOOL metadataReadable =
+        isJpeg && !needsResize && (!stripLocation || IEMetadataReadable(sourceURL, properties));
 
     if (isJpeg && keepJpeg && !needsResize &&
         IEResolveOriginal(sourceURL, ownsSource, outputDirectory, metadataReadable, hasGPS, width, height, resolve, reject)) {
@@ -428,10 +432,13 @@ static void IEPrepare(NSURL *sourceURL,
       reject(kErrorEncodeFailed, @"JPEG destination could not be created", nil);
       return;
     }
-    NSDictionary *destinationOptions = @{
+    NSMutableDictionary *destinationOptions = [@{
       (id)kCGImageDestinationLossyCompressionQuality : @(quality / 100.0),
       (id)kCGImageDestinationOptimizeColorForSharing : @YES,
-    };
+    } mutableCopy];
+    if (!stripLocation && gps != nil) {
+      destinationOptions[(id)kCGImagePropertyGPSDictionary] = gps;
+    }
     CGImageDestinationAddImage(destination, image, (__bridge CFDictionaryRef)destinationOptions);
     BOOL written = CGImageDestinationFinalize(destination);
     CGFloat outputWidth = CGImageGetWidth(image);
@@ -510,6 +517,7 @@ static PHAssetResource *_Nullable IECurrentPhotoResource(PHAsset *asset) {
   double quality = options.quality();
   NSInteger maxSide = (NSInteger)options.maxSide();
   BOOL keepJpeg = options.keepJpeg();
+  BOOL stripLocation = options.stripLocation().value_or(true);
   NSTimeInterval fetchTimeout = options.fetchTimeout().value_or(kDefaultStalledFetchTimeout);
   NSString *outputPath = options.outputDirectory();
   NSURL *outputDirectory = nil;
@@ -528,7 +536,7 @@ static PHAssetResource *_Nullable IECurrentPhotoResource(PHAsset *asset) {
   if (![uri hasPrefix:kPhotoLibraryScheme]) {
     NSURL *fileURL = IEFileURL(uri);
     dispatch_async(IEEncodeQueue(), ^{
-      IEPrepare(fileURL, NO, outputDirectory, quality, maxSide, keepJpeg, resolve, reject);
+      IEPrepare(fileURL, NO, outputDirectory, quality, maxSide, keepJpeg, stripLocation, resolve, reject);
     });
     return;
   }
@@ -548,7 +556,7 @@ static PHAssetResource *_Nullable IECurrentPhotoResource(PHAsset *asset) {
                return;
              }
              dispatch_async(IEEncodeQueue(), ^{
-               IEPrepare(sourceURL, YES, outputDirectory, quality, maxSide, keepJpeg, resolve, reject);
+               IEPrepare(sourceURL, YES, outputDirectory, quality, maxSide, keepJpeg, stripLocation, resolve, reject);
              });
            }];
 }
