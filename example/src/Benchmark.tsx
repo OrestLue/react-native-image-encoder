@@ -18,13 +18,19 @@ const MAX_SIDE = 2560;
 const RUNS = 5;
 const PAUSE_MS = 700;
 
-type Input = { name: string; source: ImageSourcePropType };
+// Inputs are read from the app's Documents/bench-input folder, not from the app bundle. React
+// Native loads bundle images with UIImage imageNamed (RCTLocalAssetImageLoader), which caches the
+// decoded image, so @bam.tech/react-native-image-resizer would skip decoding after the warm-up.
+// CONTRIBUTING.md shows how to copy the files.
+type Input = { name: string; file: string };
 
 const INPUTS: Input[] = [
-  { name: '12 MP JPEG', source: require('./assets/photo-12mp.jpg') },
-  { name: '12 MP HEIC', source: require('./assets/photo-12mp.heic') },
-  { name: '48 MP JPEG', source: require('./assets/photo-48mp.jpg') },
+  { name: '12 MP JPEG', file: 'photo-12mp.jpg' },
+  { name: '12 MP HEIC', file: 'photo-12mp.heic' },
+  { name: '48 MP JPEG', file: 'photo-48mp.jpg' },
 ];
+
+const PROBE: ImageSourcePropType = require('./assets/photo-small.jpg');
 
 type Encode = (uri: string, quality: number) => Promise<string>;
 
@@ -79,18 +85,21 @@ const report = async (event: Record<string, unknown>): Promise<void> => {
   });
 };
 
-const assetUri = (input: Input): string => {
-  const uri = Image.resolveAssetSource(input.source)?.uri;
-  if (!uri) {
-    throw new Error(`No asset URI for ${input.name}`);
+// The app's data folder, taken from where the encoder writes its output (<container>/tmp/).
+const findInputFolder = async (): Promise<string> => {
+  const probe = Image.resolveAssetSource(PROBE)?.uri;
+  if (!probe) {
+    throw new Error('No probe asset');
   }
-  return uri;
+  const { path } = await prepareJpeg({ uri: probe, maxSide: 64 });
+  return `file://${path.slice(0, path.lastIndexOf('/tmp/'))}/Documents/bench-input`;
 };
 
 const measure = async (
   kind: string,
   library: { name: string; encode: Encode },
   input: Input,
+  folder: string,
   quality: number,
   run: number
 ): Promise<void> => {
@@ -98,7 +107,7 @@ const measure = async (
   await report({ ...base, event: 'start' });
   const started = Date.now();
   try {
-    const uri = await library.encode(assetUri(input), quality);
+    const uri = await library.encode(`${folder}/${input.file}`, quality);
     await report({ ...base, event: 'end', ms: Date.now() - started, uri });
   } catch (error) {
     await report({ ...base, event: 'error', error: String(error) });
@@ -111,12 +120,13 @@ export default function Benchmark() {
 
   const run = async () => {
     try {
-      await report({ event: 'begin' });
+      const folder = await findInputFolder();
+      await report({ event: 'begin', folder });
       for (const input of INPUTS) {
         for (const library of LIBRARIES) {
           setStatus(`${library.name}, ${input.name}`);
           for (let i = 0; i <= RUNS; i++) {
-            await measure('speed', library, input, 80, i);
+            await measure('speed', library, input, folder, 80, i);
           }
         }
       }
@@ -124,7 +134,7 @@ export default function Benchmark() {
         for (const library of SWEEP_LIBRARIES) {
           for (const quality of SWEEP_QUALITIES) {
             setStatus(`quality ${quality}, ${library.name}, ${input.name}`);
-            await measure('quality', library, input, quality, 0);
+            await measure('quality', library, input, folder, quality, 0);
           }
         }
       }
