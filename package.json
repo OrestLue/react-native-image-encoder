@@ -1,6 +1,6 @@
 {
   "name": "react-native-image-encoder",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Downsample-on-decode JPEG encoder for React Native photo uploads",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
@@ -86,8 +86,8 @@
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-native": "*"
+    "react": ">=19.0.0",
+    "react-native": ">=0.80.0"
   },
   "workspaces": [
     "example"

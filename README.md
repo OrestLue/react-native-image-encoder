@@ -34,7 +34,7 @@ Then run `pod install` in `ios/`. Android needs no extra step.
 
 | | Minimum |
 | --- | --- |
-| React Native | New Architecture. Developed and tested with 0.88. |
+| React Native | 0.80 or newer, New Architecture. Tested with 0.88. |
 | iOS | The minimum of your React Native version (15.1 for 0.88). |
 | Android | minSdk 24. HEIC needs Android 9. |
 
