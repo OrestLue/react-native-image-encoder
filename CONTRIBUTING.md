@@ -28,6 +28,34 @@ cd example/ios && bundle install && bundle exec pod install && cd ../..
 yarn example ios --mode Release
 ```
 
+### Benchmark
+
+The example app also has a "Benchmark" switch. It runs react-native-image-encoder, react-native-compressor and @bam.tech/react-native-image-resizer on the bundled 12 MP JPEG, 12 MP HEIC and 48 MP JPEG, and posts each call to a small server on your Mac, which also samples the app's memory. Results and method: [docs/benchmarks.md](docs/benchmarks.md). It needs the iOS simulator (the app posts to `localhost`) and `exiftool`.
+
+1. Build and start the example in Release on a simulator (see above).
+2. Build the memory sampler and start the server:
+
+   ```sh
+   mkdir -p /tmp/bench
+   clang -O2 scripts/benchmark/footprint.c -o /tmp/bench/footprint
+   python3 scripts/benchmark/server.py /tmp/bench &
+   /tmp/bench/footprint $(pgrep -f ImageEncoderExample.app/ImageEncoderExample) > /tmp/bench/samples.txt &
+   ```
+
+3. In the app turn on "Benchmark" and tap "Run benchmark". Wait until it shows "Done" (about two minutes).
+4. Stop the server and the sampler, then analyze and redraw the charts:
+
+   ```sh
+   kill %1 %2
+   python3 scripts/benchmark/analyze.py /tmp/bench
+   cp /tmp/bench/results.json docs/benchmark-results.json
+   python3 scripts/benchmark/charts.py
+   ```
+
+   Update the device and versions in `scripts/benchmark/charts.py` and `docs/benchmarks.md` if they changed.
+
+The sample images are made by `scripts/generate-samples.swift`.
+
 The example app demonstrates usage of the library. You need to run it to test any changes you make.
 
 It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app. Changes to the library's JavaScript code will be reflected in the example app without a rebuild, but native code changes will require a rebuild of the example app.

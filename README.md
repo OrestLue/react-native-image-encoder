@@ -7,9 +7,16 @@ Resize and encode photos to JPEG before upload, without decoding them at full si
 [![platforms](https://img.shields.io/badge/platforms-iOS%20%7C%20Android-lightgrey.svg)](#installation)
 [![New Architecture](https://img.shields.io/badge/New%20Architecture-required-blue.svg)](#installation)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark-dark.svg">
+  <img alt="Time and peak memory per image for react-native-image-encoder, react-native-compressor and @bam.tech/react-native-image-resizer" src="docs/benchmark-light.svg">
+</picture>
+
+Measured on the iOS simulator. Method, raw numbers and how to run it: [docs/benchmarks.md](docs/benchmarks.md).
+
 ## Why
 
-- The image is decoded straight to the target size (`CGImageSourceCreateThumbnailAtIndex` on iOS, `ImageDecoder.setTargetSize` on Android), so a 48 MP photo is never held in memory at full size.
+- The image is decoded straight to the target size (`CGImageSourceCreateThumbnailAtIndex` on iOS, `ImageDecoder.setTargetSize` on Android), so a 48 MP photo is never held in memory at full size. In the benchmark the peak was about 80 MB for both a 12 MP and a 48 MP JPEG.
 - The quality you pass is the quality you get, on iOS and Android.
 - EXIF orientation is applied to the pixels and the output is sRGB, so the JPEG looks the same in every viewer.
 - iCloud photos (`ph://`) are streamed to disk, and a download that stops making progress fails instead of hanging.
@@ -114,14 +121,17 @@ The promise rejects with an error whose `code` is one of `ImageEncoderErrorCodes
 
 ## Comparison
 
-Versions looked at: react-native-compressor 2.0.6 (1.16.0 for the measurement), @bam.tech/react-native-image-resizer 3.0.11, expo-image-manipulator 58.0.16, react-native-nitro-image 0.15.2.
+Versions: react-native-compressor 2.0.6 (1.16.0 for one measurement), @bam.tech/react-native-image-resizer 3.0.11, expo-image-manipulator 58.0.16, react-native-nitro-image 0.15.2. Measured rows come from the [benchmark](docs/benchmarks.md) on the iOS simulator.
 
 | | react-native-image-encoder | react-native-compressor | @bam.tech/react-native-image-resizer | expo-image-manipulator | react-native-nitro-image |
 | --- | --- | --- | --- | --- | --- |
-| Extra runtime needed | none | none | none | Expo modules (`expo` peer dependency) | `react-native-nitro-modules` |
-| Quality option applied on iOS | yes | no. Measured on 1.16.0: one HEIC at quality 0.5 / 0.8 / 0.92 gave 2.16 / 3.20 / 3.20 MB. In 2.0.6 `copyExifInfo` still writes the image a second time without a quality value. | - | - | - |
-| EXIF orientation applied on iOS | yes | - | no, per their README (issue #402) | - | - |
-| Large photo decoded at target size on iOS | yes | no, `loadImage` builds a full-size `UIImage` first | - | - | - |
+| Extra runtime needed | none | `react-native-nitro-modules` (2.x) | none | Expo modules (`expo` peer dependency) | `react-native-nitro-modules` |
+| Time, 12 MP JPEG / 12 MP HEIC / 48 MP JPEG (measured) | 206 / 329 / 428 ms | 260 / 325 / 1237 ms | 97 / 403 / 157 ms | - | - |
+| Peak memory, same inputs (measured) | 79 / 86 / 80 MB | 147 / 147 / 569 MB | 84 / 97 / 42 MB | - | - |
+| Output size at quality 50 / 80 / 92, 12 MP JPEG (measured) | 467 / 1380 / 1827 KB | 778 / 1486 / 1544 KB. On 1.16.0 one HEIC at 0.5 / 0.8 / 0.92 gave 2.16 / 3.20 / 3.20 MB. | - | - | - |
+| EXIF orientation 6 applied on iOS (measured) | yes | yes | yes. Their README lists orientation on iOS as a known issue (#402). | - | - |
+| GPS in output with default options (measured) | removed | kept | removed | - | - |
+| Decodes at target size on iOS | yes | no, `loadImage` builds a full-size `UIImage` first | - | - | - |
 
 \- : not covered in this comparison.
 
