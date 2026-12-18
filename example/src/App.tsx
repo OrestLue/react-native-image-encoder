@@ -14,6 +14,7 @@ import {
   type PrepareJpegOptions,
   type PreparedJpeg,
 } from 'react-native-image-encoder';
+import Benchmark from './Benchmark';
 
 type Sample = { name: string; source: ImageSourcePropType };
 
@@ -91,6 +92,7 @@ export default function App() {
   const [rows, setRows] = useState<Row[]>([]);
   const [running, setRunning] = useState(false);
   const [stripLocation, setStripLocation] = useState(true);
+  const [benchmark, setBenchmark] = useState(false);
 
   const run = useCallback(
     async (sample: Sample) => {
@@ -135,6 +137,16 @@ export default function App() {
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <Text style={styles.title}>Image encoder</Text>
       <View style={styles.toggle}>
+        <Text style={styles.line}>Benchmark</Text>
+        <Switch
+          testID="benchmark-mode"
+          value={benchmark}
+          disabled={running}
+          onValueChange={setBenchmark}
+        />
+      </View>
+      {benchmark ? <Benchmark /> : null}
+      <View style={[styles.toggle, benchmark && styles.hidden]}>
         <Text style={styles.line}>Strip location</Text>
         <Switch
           testID="strip-location"
@@ -143,7 +155,7 @@ export default function App() {
           onValueChange={setStripLocation}
         />
       </View>
-      <View style={styles.buttons}>
+      <View style={[styles.buttons, benchmark && styles.hidden]}>
         {SAMPLES.map((sample) => (
           <Pressable
             key={sample.name}
@@ -206,6 +218,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
   content: { padding: 16, paddingTop: 64, gap: 12 },
   title: { fontSize: 22, fontWeight: '600' },
+  hidden: { display: 'none' },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   button: {
