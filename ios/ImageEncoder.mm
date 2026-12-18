@@ -77,18 +77,34 @@ static void IERemoveLeftovers(void) {
   }
 }
 
-static CGImageRef IECreateSRGBImage(CGImageRef image) {
+static BOOL IEIsOpaqueSRGB(CGImageRef image) {
+  CFStringRef name = CGColorSpaceCopyName(CGImageGetColorSpace(image));
+  BOOL srgb = name != NULL && CFEqual(name, kCGColorSpaceSRGB);
+  if (name != NULL) {
+    CFRelease(name);
+  }
+  CGImageAlphaInfo alpha = CGImageGetAlphaInfo(image);
+  BOOL opaque = alpha == kCGImageAlphaNone || alpha == kCGImageAlphaNoneSkipLast || alpha == kCGImageAlphaNoneSkipFirst;
+  return srgb && opaque && CGImageGetBitsPerComponent(image) == 8;
+}
+
+// Returns an opaque 8-bit sRGB image, or NULL when the image is too large to redraw; the caller
+// then lets the JPEG writer convert the colors instead.
+static CGImageRef _Nullable IECreateSRGBImage(CGImageRef image) {
+  if (IEIsOpaqueSRGB(image)) {
+    return CGImageRetain(image);
+  }
   size_t width = CGImageGetWidth(image);
   size_t height = CGImageGetHeight(image);
   if (width * height > kMaxRedrawPixels) {
-    return CGImageRetain(image);
+    return NULL;
   }
   CGColorSpaceRef srgb = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
   CGContextRef context = CGBitmapContextCreate(NULL, width, height, 8, 0, srgb,
                                                kCGImageAlphaNoneSkipLast | kCGBitmapByteOrder32Big);
   CGColorSpaceRelease(srgb);
   if (context == NULL) {
-    return CGImageRetain(image);
+    return NULL;
   }
   CGRect bounds = CGRectMake(0, 0, width, height);
   CGContextSetRGBFillColor(context, 1, 1, 1, 1);
@@ -96,7 +112,7 @@ static CGImageRef IECreateSRGBImage(CGImageRef image) {
   CGContextDrawImage(context, bounds, image);
   CGImageRef redrawn = CGBitmapContextCreateImage(context);
   CGContextRelease(context);
-  return redrawn ?: CGImageRetain(image);
+  return redrawn;
 }
 
 static BOOL IEHasPrefix(const uint8_t *payload, NSUInteger length, const char *prefix, NSUInteger prefixLength) {
@@ -410,6 +426,12 @@ static void IEPrepare(NSURL *sourceURL,
         CGImageSourceCreateThumbnailAtIndex(source, index, (__bridge CFDictionaryRef)thumbnailOptions);
     CFRelease(source);
     CGImageRef image = decoded ? IECreateSRGBImage(decoded) : NULL;
+    // Only an image that was not redrawn needs the writer's color conversion; both would be a
+    // second full pass over the pixels.
+    BOOL convertOnWrite = image == NULL && decoded != NULL;
+    if (convertOnWrite) {
+      image = CGImageRetain(decoded);
+    }
     if (decoded) {
       CGImageRelease(decoded);
     }
@@ -432,10 +454,11 @@ static void IEPrepare(NSURL *sourceURL,
       reject(kErrorEncodeFailed, @"JPEG destination could not be created", nil);
       return;
     }
-    NSMutableDictionary *destinationOptions = [@{
-      (id)kCGImageDestinationLossyCompressionQuality : @(quality / 100.0),
-      (id)kCGImageDestinationOptimizeColorForSharing : @YES,
-    } mutableCopy];
+    NSMutableDictionary *destinationOptions =
+        [@{(id)kCGImageDestinationLossyCompressionQuality : @(quality / 100.0)} mutableCopy];
+    if (convertOnWrite) {
+      destinationOptions[(id)kCGImageDestinationOptimizeColorForSharing] = @YES;
+    }
     if (!stripLocation && gps != nil) {
       destinationOptions[(id)kCGImagePropertyGPSDictionary] = gps;
     }
