@@ -32,7 +32,14 @@ yarn example ios --mode Release
 
 The example app also has a "Benchmark" switch. It runs react-native-image-encoder, react-native-compressor and @bam.tech/react-native-image-resizer on the bundled 12 MP JPEG, 12 MP HEIC and 48 MP JPEG, and posts each call to a small server on your Mac, which also samples the app's memory. Results and method: [docs/benchmarks.md](docs/benchmarks.md). It needs the iOS simulator (the app posts to `localhost`) and `exiftool`.
 
-1. Build and start the example in Release on a simulator (see above).
+1. Build and start the example in Release on a simulator (see above), then copy the inputs into the app's Documents folder. The benchmark does not read them from the app bundle, because React Native caches bundle images.
+
+   ```sh
+   DATA=$(xcrun simctl get_app_container booted imageencoder.example data)
+   mkdir -p "$DATA/Documents/bench-input"
+   cp example/src/assets/photo-12mp.jpg example/src/assets/photo-12mp.heic example/src/assets/photo-48mp.jpg "$DATA/Documents/bench-input/"
+   ```
+
 2. Build the memory sampler and start the server:
 
    ```sh

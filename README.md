@@ -16,7 +16,7 @@ Measured on the iOS simulator. Method, raw numbers and how to run it: [docs/benc
 
 ## Why
 
-- The image is decoded straight to the target size (`CGImageSourceCreateThumbnailAtIndex` on iOS, `ImageDecoder.setTargetSize` on Android), so a 48 MP photo is never held in memory at full size. In the benchmark the peak was about 80 MB for both a 12 MP and a 48 MP JPEG.
+- The image is decoded straight to the target size (`CGImageSourceCreateThumbnailAtIndex` on iOS, `ImageDecoder.setTargetSize` on Android), so a 48 MP photo is never held in memory at full size. In the benchmark the added memory was 79 MB for both a 12 MP and a 48 MP JPEG, the lowest of the libraries measured.
 - The quality you pass is the quality you get, on iOS and Android.
 - EXIF orientation is applied to the pixels and the output is sRGB, so the JPEG looks the same in every viewer.
 - iCloud photos (`ph://`) are streamed to disk, and a download that stops making progress fails instead of hanging.
@@ -126,8 +126,8 @@ Versions: react-native-compressor 2.0.6 (1.16.0 for one measurement), @bam.tech/
 | | react-native-image-encoder | react-native-compressor | @bam.tech/react-native-image-resizer | expo-image-manipulator | react-native-nitro-image |
 | --- | --- | --- | --- | --- | --- |
 | Extra runtime needed | none | `react-native-nitro-modules` (2.x) | none | Expo modules (`expo` peer dependency) | `react-native-nitro-modules` |
-| Time, 12 MP JPEG / 12 MP HEIC / 48 MP JPEG (measured) | 206 / 329 / 428 ms | 260 / 325 / 1237 ms | 97 / 403 / 157 ms | - | - |
-| Peak memory, same inputs (measured) | 79 / 86 / 80 MB | 147 / 147 / 569 MB | 84 / 97 / 42 MB | - | - |
+| Time, 12 MP JPEG / 12 MP HEIC / 48 MP JPEG (measured) | 196 / 271 / 284 ms | 254 / 280 / 735 ms | 204 / 263 / 255 ms | - | - |
+| Peak memory, same inputs (measured) | 79 / 88 / 79 MB | 147 / 147 / 568 MB | 85 / 94 / 89 MB | - | - |
 | Output size at quality 50 / 80 / 92, 12 MP JPEG (measured) | 467 / 1380 / 1827 KB | 778 / 1486 / 1544 KB. On 1.16.0 one HEIC at 0.5 / 0.8 / 0.92 gave 2.16 / 3.20 / 3.20 MB. | - | - | - |
 | EXIF orientation 6 applied on iOS (measured) | yes | yes | yes. Their README lists orientation on iOS as a known issue (#402). | - | - |
 | GPS in output with default options (measured) | removed | kept | removed | - | - |
