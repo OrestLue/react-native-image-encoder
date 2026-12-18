@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="422" viewBox="0 0 760 422">
+<rect x="0" y="4" width="12" height="12" rx="2" fill="#0969da"/>
+<text x="18" y="14" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start">react-native-image-encoder</text>
+<rect x="211.6" y="4" width="12" height="12" rx="2" fill="#818b98"/>
+<text x="229.6" y="14" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">react-native-compressor 2.0.6</text>
+<text x="0" y="48" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Output size, 12 MP JPEG</text>
+<line x1="110" y1="58" x2="110" y2="206" stroke="#d1d9e0"/>
+<text x="0" y="84.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">quality 50</text>
+<rect x="110" y="62" width="148.3" height="16" rx="3" fill="#0969da"/>
+<text x="264.342292288173" y="74" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">467 KB</text>
+<rect x="110" y="82" width="246.9" height="16" rx="3" fill="#818b98"/>
+<text x="362.94123217784374" y="94" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">778 KB</text>
+<text x="0" y="136.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">quality 80</text>
+<rect x="110" y="114" width="437.9" height="16" rx="3" fill="#0969da"/>
+<text x="553.8751618009691" y="126" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">1,380 KB</text>
+<rect x="110" y="134" width="471.8" height="16" rx="3" fill="#818b98"/>
+<text x="587.7574658253907" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">1,486 KB</text>
+<text x="0" y="188.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">quality 92</text>
+<rect x="110" y="166" width="580.0" height="16" rx="3" fill="#0969da"/>
+<text x="696.0" y="178" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">1,827 KB</text>
+<rect x="110" y="186" width="490.0" height="16" rx="3" fill="#818b98"/>
+<text x="606.0359997135415" y="198" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">1,544 KB</text>
+<text x="0" y="236" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" font-weight="600" fill="#1f2328" text-anchor="start">Output size, 12 MP HEIC</text>
+<line x1="110" y1="246" x2="110" y2="394" stroke="#d1d9e0"/>
+<text x="0" y="272.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">quality 50</text>
+<rect x="110" y="250" width="157.5" height="16" rx="3" fill="#0969da"/>
+<text x="273.50983724258185" y="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">484 KB</text>
+<rect x="110" y="270" width="247.4" height="16" rx="3" fill="#818b98"/>
+<text x="363.37419967151686" y="282" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">761 KB</text>
+<text x="0" y="324.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">quality 80</text>
+<rect x="110" y="302" width="436.8" height="16" rx="3" fill="#0969da"/>
+<text x="552.804907421758" y="314" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">1,343 KB</text>
+<rect x="110" y="322" width="477.4" height="16" rx="3" fill="#818b98"/>
+<text x="593.4221139570277" y="334" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">1,468 KB</text>
+<text x="0" y="376.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">quality 92</text>
+<rect x="110" y="354" width="580.0" height="16" rx="3" fill="#0969da"/>
+<text x="696.0" y="366" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1f2328" text-anchor="start">1,783 KB</text>
+<rect x="110" y="374" width="497.6" height="16" rx="3" fill="#818b98"/>
+<text x="613.6274843658354" y="386" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="normal" fill="#59636e" text-anchor="start">1,530 KB</text>
+<text x="0" y="414" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="normal" fill="#59636e" text-anchor="start">iPhone 17 simulator, iOS 26.5, Release build. Longest side 2560, one run per quality.</text>
+</svg>
