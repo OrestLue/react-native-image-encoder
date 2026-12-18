@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.1] - 2026-12-18
 
 ### Changed
 
@@ -23,4 +23,5 @@ First release.
 - Cleanup of output files older than 24 hours in the default directory.
 - Error codes `SOURCE_UNAVAILABLE`, `UNREADABLE`, `ENCODE_FAILED`, `INVALID_OPTIONS`.
 
+[0.1.1]: https://github.com/OrestLue/react-native-image-encoder/releases/tag/v0.1.1
 [0.1.0]: https://github.com/OrestLue/react-native-image-encoder/releases/tag/v0.1.0
