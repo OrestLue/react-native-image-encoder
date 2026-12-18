@@ -6,7 +6,7 @@
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
     ".": {
-      "react-native-image-encoder-source": "./src/index.tsx",
+      "react-native-image-encoder-source": "./src/index.ts",
       "types": "./lib/typescript/src/index.d.ts",
       "default": "./lib/module/index.js"
     },
@@ -36,12 +36,19 @@
     "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build lib",
     "prepare": "bob build",
     "typecheck": "tsc",
-    "lint": "eslint \"**/*.{js,ts,tsx}\""
+    "lint": "eslint \"**/*.{js,ts,tsx}\"",
+    "test": "jest"
   },
   "keywords": [
     "react-native",
     "ios",
-    "android"
+    "android",
+    "image",
+    "jpeg",
+    "heic",
+    "resize",
+    "compress",
+    "turbo-module"
   ],
   "repository": {
     "type": "git",
@@ -62,12 +69,15 @@
     "@eslint/js": "^9.39.5",
     "@react-native/babel-preset": "0.88.0",
     "@react-native/eslint-config": "0.88.0",
+    "@react-native/jest-preset": "0.88.0",
+    "@types/jest": "^30",
     "@types/react": "^19.2.0",
     "del-cli": "^8.0.1",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-ft-flow": "^3.0.11",
     "eslint-plugin-prettier": "^5.5.7",
+    "jest": "^30",
     "prettier": "^3.9.10",
     "react": "19.3.0",
     "react-native": "0.88.0",
@@ -107,6 +117,11 @@
     "jsSrcsDir": "src",
     "android": {
       "javaPackageName": "com.imageencoder"
+    },
+    "ios": {
+      "modulesProvider": {
+        "ImageEncoder": "ImageEncoder"
+      }
     }
   },
   "prettier": {
@@ -120,8 +135,16 @@
     "type": "turbo-module",
     "languages": "kotlin-objc",
     "tools": [
-      "eslint"
+      "eslint",
+      "jest"
     ],
     "version": "0.64.0"
+  },
+  "jest": {
+    "preset": "@react-native/jest-preset",
+    "modulePathIgnorePatterns": [
+      "<rootDir>/example/node_modules",
+      "<rootDir>/lib/"
+    ]
   }
 }

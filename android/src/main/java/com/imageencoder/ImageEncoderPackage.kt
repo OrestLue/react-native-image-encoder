@@ -19,7 +19,7 @@ class ImageEncoderPackage : BaseReactPackage() {
     mapOf(
       ImageEncoderModule.NAME to ReactModuleInfo(
         name = ImageEncoderModule.NAME,
-        className = ImageEncoderModule.NAME,
+        className = ImageEncoderModule::class.java.name,
         canOverrideExistingModule = false,
         needsEagerInit = false,
         isCxxModule = false,

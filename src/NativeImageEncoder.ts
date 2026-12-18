@@ -1,7 +1,26 @@
 import { TurboModuleRegistry, type TurboModule } from 'react-native';
 
+export type PrepareJpegOptions = {
+  uri: string;
+  quality: number;
+  maxSide: number;
+  keepJpeg: boolean;
+  outputDirectory?: string;
+  fetchTimeout?: number;
+};
+
+export type PreparedJpeg = {
+  uri: string;
+  path: string;
+  size: number;
+  width: number;
+  height: number;
+  encoded: boolean;
+  temporary: boolean;
+};
+
 export interface Spec extends TurboModule {
-  multiply(a: number, b: number): number;
+  prepareJpeg(options: PrepareJpegOptions): Promise<PreparedJpeg>;
 }
 
 export default TurboModuleRegistry.getEnforcing<Spec>('ImageEncoder');

@@ -13,6 +13,7 @@ Pod::Spec.new do |s|
   s.platforms    = { :ios => min_ios_version_supported }
   s.source       = { :git => "https://github.com/OrestLue/react-native-image-encoder.git", :tag => "v#{s.version}" }
 
+  s.frameworks   = "ImageIO", "Photos", "UniformTypeIdentifiers"
   s.source_files = "ios/**/*.{h,m,mm,swift,cpp}"
   s.private_header_files = "ios/**/*.h"
 
