@@ -39,8 +39,11 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
     val mime: String?,
     val orientation: Int,
     val hasGps: Boolean,
-    val metadataReadable: Boolean,
+    checkMetadata: () -> Boolean,
   ) {
+    // Only needed on the keep-original path, and it reads the whole file.
+    val metadataReadable: Boolean by lazy(checkMetadata)
+
     val isJpeg: Boolean
       get() = mime == JPEG_MIME
   }
@@ -165,14 +168,14 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
       exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
         ?: ExifInterface.ORIENTATION_NORMAL,
       exif != null && GPS_TAGS.any { exif.getAttribute(it) != null },
-      exif != null && bounds.outMimeType == JPEG_MIME && hasOnlyExifMetadata(uri),
-    )
+    ) { exif != null && bounds.outMimeType == JPEG_MIME && isKeepable(uri, exif) }
   }
 
-  // XMP and IPTC can carry a location too; only EXIF GPS is stripped, so anything else re-encodes.
-  private fun hasOnlyExifMetadata(uri: Uri): Boolean {
+  // Only EXIF GPS is stripped, so anything outside the segment allowlist re-encodes, and so does
+  // an EXIF block that ExifInterface could not parse.
+  private fun isKeepable(uri: Uri, exif: ExifInterface): Boolean {
     val summary = openStream(uri).use { JpegSegments.scan(it.buffered()) } ?: return false
-    return !summary.hasOtherMetadata
+    return !summary.hasExif || EXIF_CORE_TAGS.any { exif.getAttribute(it) != null }
   }
 
   private fun hasIsoMediaSignature(uri: Uri): Boolean {
@@ -363,6 +366,11 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
         GPS_TAGS.forEach { setAttribute(it, null) }
         saveAttributes()
       }
+      val rewritten = output.inputStream().buffered().use { JpegSegments.scan(it) }
+      val stillHasGps = ExifInterface(output).let { exif -> GPS_TAGS.any { exif.getAttribute(it) != null } }
+      if (rewritten == null || stillHasGps) {
+        throw EncoderException(ENCODE_FAILED, "GPS could not be removed")
+      }
       result(output, width, height, encoded = false, temporary = true)
     } catch (_: Exception) {
       output.delete()
@@ -465,6 +473,21 @@ class ImageEncoderModule(reactContext: ReactApplicationContext) :
         ExifInterface.TAG_GPS_DATESTAMP,
         ExifInterface.TAG_GPS_DIFFERENTIAL,
         ExifInterface.TAG_GPS_H_POSITIONING_ERROR,
+      )
+    private val EXIF_CORE_TAGS =
+      listOf(
+        ExifInterface.TAG_EXIF_VERSION,
+        ExifInterface.TAG_ORIENTATION,
+        ExifInterface.TAG_IMAGE_WIDTH,
+        ExifInterface.TAG_IMAGE_LENGTH,
+        ExifInterface.TAG_PIXEL_X_DIMENSION,
+        ExifInterface.TAG_PIXEL_Y_DIMENSION,
+        ExifInterface.TAG_X_RESOLUTION,
+        ExifInterface.TAG_DATETIME,
+        ExifInterface.TAG_DATETIME_ORIGINAL,
+        ExifInterface.TAG_MAKE,
+        ExifInterface.TAG_MODEL,
+        ExifInterface.TAG_SOFTWARE,
       )
     private val SIDE_SWAPPING_ORIENTATIONS =
       setOf(

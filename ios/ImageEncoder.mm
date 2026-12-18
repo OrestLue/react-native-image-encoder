@@ -99,24 +99,16 @@ static CGImageRef IECreateSRGBImage(CGImageRef image) {
   return redrawn ?: CGImageRetain(image);
 }
 
-static BOOL IEReadBytes(NSFileHandle *file, NSUInteger count, NSData *_Nullable *_Nonnull data) {
-  NSError *error = nil;
-  NSData *read = [file readDataUpToLength:count error:&error];
-  if (read == nil || read.length != count) {
-    return NO;
-  }
-  *data = read;
-  return YES;
+static BOOL IEHasPrefix(const uint8_t *payload, NSUInteger length, const char *prefix, NSUInteger prefixLength) {
+  return length >= prefixLength && memcmp(payload, prefix, prefixLength) == 0;
 }
 
 // ImageIO writes an APP13 block with an empty IPTC record and its digest into every JPEG it saves.
 // That block holds no data; any other Photoshop resource counts as metadata.
-static BOOL IEPhotoshopSegmentIsEmpty(NSData *payload) {
+static BOOL IEPhotoshopSegmentIsEmpty(const uint8_t *bytes, NSUInteger length) {
   static const char kHeader[] = "Photoshop 3.0";
-  const uint8_t *bytes = (const uint8_t *)payload.bytes;
-  NSUInteger length = payload.length;
   NSUInteger p = sizeof(kHeader);
-  if (length < p || memcmp(bytes, kHeader, sizeof(kHeader)) != 0) {
+  if (!IEHasPrefix(bytes, length, kHeader, sizeof(kHeader))) {
     return NO;
   }
   while (p < length) {
@@ -145,70 +137,104 @@ static BOOL IEPhotoshopSegmentIsEmpty(NSData *payload) {
   return YES;
 }
 
-// Walks the JPEG header segments up to the image data. Returns NO when they cannot be walked.
-// XMP, IPTC and any second EXIF block can carry a location that only stripping EXIF GPS would
-// miss, so they are reported as other metadata.
-static BOOL IEScanJpegSegments(NSURL *url, BOOL *hasExif, BOOL *hasOtherMetadata) {
-  NSFileHandle *file = [NSFileHandle fileHandleForReadingFromURL:url error:nil];
-  if (file == nil) {
-    return NO;
-  }
-  static const uint8_t kExifHeader[] = {'E', 'x', 'i', 'f', 0, 0};
-  *hasExif = NO;
-  *hasOtherMetadata = NO;
-  BOOL readable = NO;
-  NSData *data = nil;
-  if (IEReadBytes(file, 2, &data) && ((const uint8_t *)data.bytes)[0] == 0xFF &&
-      ((const uint8_t *)data.bytes)[1] == 0xD8) {
-    while (IEReadBytes(file, 1, &data) && ((const uint8_t *)data.bytes)[0] == 0xFF) {
-      uint8_t marker = 0xFF;
-      while (marker == 0xFF && IEReadBytes(file, 1, &data)) {
-        marker = ((const uint8_t *)data.bytes)[0];
-      }
-      if (marker == 0xFF) {
-        break;
-      }
-      if (marker == 0xDA || marker == 0xD9) {
-        readable = YES;
-        break;
-      }
-      if (marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
-        continue;
-      }
-      if (!IEReadBytes(file, 2, &data)) {
-        break;
-      }
-      const uint8_t *lengthBytes = (const uint8_t *)data.bytes;
-      NSUInteger length = ((NSUInteger)lengthBytes[0] << 8) | lengthBytes[1];
-      if (length < 2) {
-        break;
-      }
-      NSData *payload = [NSData data];
-      if (length > 2 && !IEReadBytes(file, length - 2, &payload)) {
-        break;
-      }
-      if (marker == 0xE1) {
-        BOOL isExif = payload.length >= sizeof(kExifHeader) &&
-                      memcmp(payload.bytes, kExifHeader, sizeof(kExifHeader)) == 0;
-        if (isExif && !*hasExif) {
-          *hasExif = YES;
-        } else {
-          *hasOtherMetadata = YES;
-        }
-      } else if (marker == 0xED && !IEPhotoshopSegmentIsEmpty(payload)) {
-        *hasOtherMetadata = YES;
-      }
-    }
-  }
-  [file closeFile];
-  return readable;
+static BOOL IEIsAllowedMarker(uint8_t marker) {
+  return (marker >= 0xC0 && marker <= 0xCF && marker != 0xC8) || (marker >= 0xDA && marker <= 0xDD) ||
+         marker == 0xE0 || marker == 0xE1 || marker == 0xE2 || marker == 0xED;
 }
 
-// A JPEG is only kept as-is when its metadata holds nothing but EXIF that ImageIO could parse.
+// Walks a whole JPEG and accepts it only when every segment is on an allowlist: JFIF, ICC profile,
+// one EXIF block, ImageIO's empty IPTC block, and the tables and scans of the image itself.
+// Anything else (XMP, MPF, other APPn, comments, data after the end marker) could carry a location
+// or a second image, so the caller re-encodes instead of keeping the file.
+static BOOL IEJpegHasOnlyAllowedSegments(const uint8_t *b, NSUInteger n, BOOL *hasExif) {
+  static const char kJfif[] = "JFIF";
+  static const char kExif[] = {'E', 'x', 'i', 'f', 0, 0};
+  static const char kIcc[] = "ICC_PROFILE";
+  NSUInteger exifBlocks = 0;
+  if (n < 4 || b[0] != 0xFF || b[1] != 0xD8) {
+    return NO;
+  }
+  NSUInteger p = 2;
+  while (YES) {
+    if (p >= n || b[p] != 0xFF) {
+      return NO;
+    }
+    while (p < n && b[p] == 0xFF) {
+      p++;
+    }
+    if (p >= n) {
+      return NO;
+    }
+    uint8_t marker = b[p++];
+    if (marker == 0xD9) {
+      *hasExif = exifBlocks == 1;
+      return p == n;
+    }
+    if (!IEIsAllowedMarker(marker) || p + 2 > n) {
+      return NO;
+    }
+    NSUInteger length = ((NSUInteger)b[p] << 8) | b[p + 1];
+    if (length < 2 || length > n - p) {
+      return NO;
+    }
+    const uint8_t *payload = b + p + 2;
+    NSUInteger payloadLength = length - 2;
+    p += length;
+    BOOL allowed = YES;
+    switch (marker) {
+      case 0xE0:
+        allowed = IEHasPrefix(payload, payloadLength, kJfif, sizeof(kJfif));
+        break;
+      case 0xE1:
+        allowed = IEHasPrefix(payload, payloadLength, kExif, sizeof(kExif)) && exifBlocks++ == 0;
+        break;
+      case 0xE2:
+        allowed = IEHasPrefix(payload, payloadLength, kIcc, sizeof(kIcc));
+        break;
+      case 0xED:
+        allowed = IEPhotoshopSegmentIsEmpty(payload, payloadLength);
+        break;
+      default:
+        break;
+    }
+    if (!allowed) {
+      return NO;
+    }
+    if (marker != 0xDA) {
+      continue;
+    }
+    // Entropy-coded data: stuffed zero bytes and restart markers belong to the scan.
+    while (p + 1 < n) {
+      if (b[p] != 0xFF) {
+        p++;
+        continue;
+      }
+      NSUInteger q = p + 1;
+      while (q < n && b[q] == 0xFF) {
+        q++;
+      }
+      if (q >= n) {
+        return NO;
+      }
+      if (b[q] == 0x00 || (b[q] >= 0xD0 && b[q] <= 0xD7)) {
+        p = q + 1;
+        continue;
+      }
+      p = q - 1;
+      break;
+    }
+    if (p + 1 >= n) {
+      return NO;
+    }
+  }
+}
+
+// A JPEG is only kept as-is when every segment is on the allowlist and ImageIO could parse its
+// EXIF block, if it has one.
 static BOOL IEMetadataReadable(NSURL *url, NSDictionary *properties) {
+  NSData *data = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
   BOOL hasExif = NO;
-  BOOL hasOtherMetadata = NO;
-  if (!IEScanJpegSegments(url, &hasExif, &hasOtherMetadata) || hasOtherMetadata) {
+  if (data == nil || !IEJpegHasOnlyAllowedSegments((const uint8_t *)data.bytes, data.length, &hasExif)) {
     return NO;
   }
   return !hasExif || properties[(id)kCGImagePropertyExifDictionary] != nil ||
@@ -274,6 +300,15 @@ static NSURL *_Nullable IECopyWithoutGPS(NSURL *sourceURL, NSURL *_Nullable outp
     CFRelease(metadata);
   }
   CFRelease(source);
+  if (copied) {
+    CGImageSourceRef written = CGImageSourceCreateWithURL((__bridge CFURLRef)output, NULL);
+    NSDictionary *properties =
+        written ? CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(written, 0, NULL)) : nil;
+    copied = properties != nil && properties[(id)kCGImagePropertyGPSDictionary] == nil;
+    if (written != NULL) {
+      CFRelease(written);
+    }
+  }
   if (!copied) {
     IERemove(output);
     return nil;
