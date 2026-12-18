@@ -54,12 +54,12 @@
     "type": "git",
     "url": "git+https://github.com/OrestLue/react-native-image-encoder.git"
   },
-  "author": "OrestLue <orestlue@users.noreply.github.com> (https://github.com/OrestLue)",
+  "author": "OrestLue <42966006+OrestLue@users.noreply.github.com> (https://github.com/OrestLue)",
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/OrestLue/react-native-image-encoder/issues"
   },
-  "homepage": "https://github.com/OrestLue/react-native-image-encoder#readme",
+  "homepage": "https://github.com/OrestLue/react-native-image-encoder",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
