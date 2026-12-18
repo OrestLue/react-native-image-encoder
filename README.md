@@ -136,14 +136,14 @@ With `stripLocation: false`:
 
 ## Comparison
 
-Only things we checked in the other libraries' code or docs are listed. "Not checked" means we did not verify it, not that it is missing. Versions looked at: react-native-compressor 2.0.6 (1.16.0 for the measurement), @bam.tech/react-native-image-resizer 3.0.11, expo-image-manipulator 58.0.16, react-native-nitro-image 0.15.2.
+Only things we checked in the other libraries' code or docs are listed. "-" means we did not verify it, not that it is missing. Versions looked at: react-native-compressor 2.0.6 (1.16.0 for the measurement), @bam.tech/react-native-image-resizer 3.0.11, expo-image-manipulator 58.0.16, react-native-nitro-image 0.15.2.
 
 | | react-native-image-encoder | react-native-compressor | @bam.tech/react-native-image-resizer | expo-image-manipulator | react-native-nitro-image |
 | --- | --- | --- | --- | --- | --- |
 | Extra runtime needed | none | none | none | Expo modules (`expo` peer dependency) | `react-native-nitro-modules` |
-| Quality option applied on iOS | yes | no. Measured by us on 1.16.0: one HEIC at quality 0.5 / 0.8 / 0.92 gave 2.16 / 3.20 / 3.20 MB. In 2.0.6 `copyExifInfo` still writes the image a second time without a quality value. | not checked | not checked | not checked |
-| EXIF orientation applied on iOS | yes | not checked | no, per their README (issue #402) | not checked | not checked |
-| Large photo decoded at target size on iOS | yes | no, `loadImage` builds a full-size `UIImage` first | not checked | not checked | not checked |
+| Quality option applied on iOS | yes | no. Measured by us on 1.16.0: one HEIC at quality 0.5 / 0.8 / 0.92 gave 2.16 / 3.20 / 3.20 MB. In 2.0.6 `copyExifInfo` still writes the image a second time without a quality value. | - | - | - |
+| EXIF orientation applied on iOS | yes | - | no, per their README (issue #402) | - | - |
+| Large photo decoded at target size on iOS | yes | no, `loadImage` builds a full-size `UIImage` first | - | - | - |
 
 ## Limitations
 
